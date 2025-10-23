@@ -23,7 +23,7 @@ def do (fileName = "drawPlots.txt"):
         def getData (axis):
             if match := re.search(rf"^{axis}: (.*)$", tex, flags=re.MULTILINE):
                 run = match.group(1)
-                tables = list(set(re.findall(r"([^ ]*)\.", run)))
+                tables = list(set(re.findall(r"([^ ]*)\.", run + (" " + settings["sortBy"] if "sortBy" in settings else ""))))
                 tables = list(set( [re.sub(r"(\(|\))", "", tab) for tab in tables] ))
                 raws = list(set(re.findall(r"([^ ]*\.[^ ,\n]*)", run)))
                 runN = ",".join([ "ROUND(" + a + ",2)" for a in re.findall(r"(?:,|^)(.*?)(?=,|$)", run)])
@@ -62,7 +62,7 @@ def do (fileName = "drawPlots.txt"):
             tex = re.sub(r"(.+):(.+)", replacer, tex)
         tex = tex.replace("PARMS", f"parms{m}")
 
-        settings = setDefault
+        settings = setDefault.copy()
         for line in tex.splitlines():
             if gr := re.findall(r"(.+): ?(.+)", line):
                 gr = gr[0]
@@ -90,56 +90,57 @@ def do (fileName = "drawPlots.txt"):
             tmp = re.findall(r"(?:<|>|=)*(.*)", settings["equation"])[0]
             eq = [eval(tmp.replace("x", str(x))) for x in xx[0]]
 
+        fig, ax = plt.subplots()
         if "name" in settings:
-            plt.title(settings["name"])
+            ax.set_title(settings["name"])
         if "nameX" in settings:
-            plt.xlabel(settings["nameX"])
+            ax.set_xlabel(settings["nameX"])
         if "nameY" in settings:
-            plt.ylabel(settings["nameY"])
+            ax.set_ylabel(settings["nameY"])
         if "xlim" in settings:
             xl = re.findall(r"(-?\d+.?\d*) (-?\d+.?\d*)", settings["xlim"])[0]
-            plt.xlim([float(xl[0]), float(xl[1])])
+            ax.set_xlim([float(xl[0]), float(xl[1])])
         if "ylim" in settings:
             yl = re.findall(r"(-?\d+.?\d*) (-?\d+.?\d*)", settings["ylim"])[0]
-            plt.ylim([float(yl[0]), float(yl[1])])
-        plt.minorticks_on()
-        plt.grid(which="minor", color="#d0d0d0", linewidth=0.5)
-        plt.grid(color="#404040")
+            ax.set_ylim([float(yl[0]), float(yl[1])])
+        ax.minorticks_on()
+        ax.grid(which="minor", color="#d0d0d0", linewidth=0.5)
+        ax.grid(color="#404040")
         if "parms" in settings and "LOGx" in settings["parms"]:
-            plt.xscale("log")
+            ax.set_xscale("log")
         if "parms" in settings and "LOGy" in settings["parms"]:
-            plt.yscale("log")
+            ax.set_yscale("log")
         if "parms" in settings and "symLOGy" in settings["parms"]:
-            plt.yscale("symlog")
+            ax.set_yscale("symlog")
         if "parms" in settings and "symLOGx" in settings["parms"]:
-            plt.xscale("symlog")
+            ax.set_xscale("symlog")
 
         if "legend" in settings:
             lg = re.findall(r"(?:,|^)(.*?)(?=,|$)", settings["legend"])
             for i, do in enumerate(zip(xx, yy)):
-                plt.plot(do[0], do[1], "o", ms=2, label=lg[i])
-            plt.legend(fontsize = 12)
+                ax.plot(do[0], do[1], "o", ms=2, label=lg[i])
+            ax.legend(fontsize = 12)
         else:
             for do in zip(xx, yy):
-                plt.plot(do[0], do[1], "o", ms=2)
+                ax.plot(do[0], do[1], "o", ms=2)
         if "equation" in settings:
-            ymin, ymax = plt.ylim()
+            ymin, ymax = ax.get_ylim()
             if "eColor" in settings:
                 eColor = settings["eColor"]
             else:
                 eColor = "red"
 
             if not "ylim" in settings:
-                plt.ylim(ymin, ymax)
+                ax.set_ylim(ymin, ymax)
             if ">" in settings["equation"]:
-                plt.fill_between(xx[0], eq, ymin, color=eColor, alpha=0.25)
+                ax.fill_between(xx[0], eq, ymin, color=eColor, alpha=0.25)
             elif "<" in settings["equation"]:
-                plt.fill_between(xx[0], eq, ymax, color=eColor, alpha=0.25)
+                ax.fill_between(xx[0], eq, ymax, color=eColor, alpha=0.25)
             if "=" in settings["equation"]:
-                plt.plot(xx[0], eq, color =eColor, alpha=0.5)
+                ax.plot(xx[0], eq, color =eColor, alpha=0.5)
 
         if not "graphs" in os.listdir(): os.mkdir("graphs")
-        plt.savefig(f"graphs/plot-{NUM}.png", dpi=200)
+        fig.savefig(f"graphs/plot-{NUM}.png", dpi=200)
         plt.close()
 
         if "parms" in settings and "STAT" in settings["parms"]:
@@ -176,7 +177,7 @@ def do (fileName = "drawPlots.txt"):
     cur = db.cursor()
 
     config = {}
-    settings = {}
+    settings0 = {}
     conf = False
     block = ""
     for line in file.readlines():
@@ -185,18 +186,19 @@ def do (fileName = "drawPlots.txt"):
         elif "---" in line:
             conf = False
             if block != "":
-                renderBlock(block, settings)
+                renderBlock(block, settings0)
                 block = ""
         elif conf:
             if match := re.match(r"([^ ]*) ?= ?([^ \n#]*)", line):
                 config[match.group(1)] = match.group(2)
             if gr := re.findall(r"(.+): ?(.+)", line):
                 gr = gr[0]
-                settings[gr[0]] = gr[1]
+                settings0[gr[0]] = gr[1]
         else:
             block += line
     if block != "":
-        renderBlock(block, settings)
+        renderBlock(block, settings0)
+    print("\n")
 
 if __name__ == "__main__":
     args = sys.argv[1:]

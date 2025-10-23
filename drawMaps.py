@@ -191,7 +191,7 @@ def simplePrepair (text, setDefault):
         tex = re.sub(r"(.+):(.+)", replacer, tex)
     tex = tex.replace("PARMS", f"parms{m}")
 
-    settings = setDefault
+    settings = setDefault.copy()
     for line in tex.splitlines():
         if gr := re.findall(r"(.+): ?(.+)", line):
             gr = gr[0]
@@ -236,3 +236,4 @@ if __name__ == "__main__":
             block += line
     if block != "":
         simplePrepair(block, settings)
+    print("\n")
