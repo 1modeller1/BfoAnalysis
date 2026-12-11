@@ -1,4 +1,4 @@
-10.1            # okved
+22.11            # okved
 config:
 O = orgInfo     # organisation info
 B = balance
@@ -82,3 +82,26 @@ mapR: F.c2200
 mapW: F.c2200
 pointSize: 2 * x + 1.5
 colorBorder: 0
+---
+name: ROE
+ylim: -10 10
+parms: symLOGy STAT
+sortBy: F.c2400 / B.c1300
+y: F.c2400 / B.c1300
+---
+name: Рентабельность активов
+parms: symLOGy STAT
+sortBy: F.c2200 / ( ( B.c1600 + B.p1600 ) / 2 )
+y: F.c2200 / ( ( B.c1600 + B.p1600 ) / 2 )
+---
+name: Рентабельность
+parms: symLOGy STAT
+sortBy: F.c2400 / F.c2110
+y: F.c2400 / F.c2110
+---
+name: Выручка
+nameY: Выручка, тыс. руб.
+nameX: Предприятия по возрастанию выручки
+parms: symLOGy STAT
+sortBy: F.c2110
+y: F.c2110

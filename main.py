@@ -11,7 +11,7 @@ def getOkved (okved) :
 
 def getOkvedAndYear (okved, year):
     if not okved:
-        inp2 = input("okved (year): ")
+        inp2 = input("okved, (year): ")
         il = re.findall(r" ?([^ ]+) ?", inp2)
         if len(il) == 1:
             il.append("")
@@ -23,6 +23,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     okved, year, file = "", "", ""
     if len(args) == 0:
+        print("What should I do?")
         inp = input("Import companies inns, data, add locations or draw plots (maps)? (inn/data/addLoc/plot): ")
     if len(args) >= 1:
         inp = args[0]

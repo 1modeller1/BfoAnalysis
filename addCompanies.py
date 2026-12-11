@@ -4,7 +4,10 @@ import requests
 import re
 import sqlite3
 
-def do (okved : str, year = "", buffer = 200):
+from numpy.f2py.auxfuncs import replace
+
+
+def do (okved : str, year = "", buffer = 500):
 
     # Check number of companies to download and ask about it
     url = f"https://bo.nalog.gov.ru/advanced-search/organizations?allFieldsMatch=false&okved={okved}{f"&period={year}" if year != "" else ""}&page=0&size=0"
@@ -61,12 +64,15 @@ def do (okved : str, year = "", buffer = 200):
                 break
             com11 = "INSERT INTO bfoStart VALUES ("
             for i in columnsT1:
-                inp = str(js["content"][go][i])
+                try:
+                    inp = str(js["content"][go][i])
+                except (KeyError, IndexError):
+                    inp = "None"
                 if inp == "None":
                     com11 += "NULL,"
                     continue
-                b = re.sub(r'"', r'', inp)
-                b = re.sub(r"'", r'', inp)
+                # b = re.sub(r'"', r'', inp)
+                b = re.sub(r"'", r"''", inp)
                 com11 += "'" + b + "',"
             com11 = com11[:-1] + ")"
             cur.execute(com11)
@@ -75,18 +81,29 @@ def do (okved : str, year = "", buffer = 200):
             com21 = "INSERT INTO bfoStartPlus VALUES ("
             for i in columnsT2:
                 if i in ["id", "inn", "shortName"]:
-                    inp = str(js["content"][go][i])
+                    try:
+                        inp = str(js["content"][go][i])
+                    except (KeyError, IndexError):
+                        inp = "NULL"
                 else:
-                    inp = str(js["content"][go]["bfo"][i])
-                b = re.sub(r'"', r'', inp)
+                    try:
+                        inp = str(js["content"][go]["bfo"][i])
+                    except (KeyError, IndexError):
+                        inp = "NULL"
+                # b = re.sub(r'"', r'', inp)
+                b = re.sub(r"'", "''", inp)
+                b = b.replace('None', 'NULL')
                 com21 += "'" + b + "',"
-            inp = "[" + ",".join(str(a) for a in js["content"][go]["bfo"]["bfoPeriodTypes"]) + "]"
+            try:
+                inp = "[" + ",".join(str(a) for a in js["content"][go]["bfo"]["bfoPeriodTypes"]) + "]"
+            except (KeyError, IndexError):
+                inp = "[NULL]"
             com21 += "'" + inp + "'"
             com21 = com21 + ")"
             cur.execute(com21)
             db.commit()
 
-            print((str(round((t * buffer + go + 1) / length*100, 1)) + " %").ljust(12) + "(" + str(t * buffer + go + 1) + ")" )
+            print(f"\r" + (str(round((t * buffer + go + 1) / length*100, 1)) + " %").ljust(12) + "(" + str(t * buffer + go + 1) + ")", end="")
         t += 1
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ def do (okved):
         file = sqlite3.connect(f"data/data-okved-{okved}.db")
         cursor = file.cursor()
         cursor.execute("SELECT DISTINCT id FROM bfoStart")
-        return [d[0] for d in cursor]
+        return [d[0] for d in cursor.fetchall()]
 
     def gT (inp) -> str:
         inp = str(inp)
@@ -69,6 +69,9 @@ def do (okved):
 
     ERRORS = []
     for t, id in enumerate(ids):
+        cur.execute(f"SELECT EXISTS(SELECT 1 FROM balance WHERE id = ?)", (id,))
+        if cur.fetchone()[0]:
+            continue
         try:
             url = f"https://bo.nalog.gov.ru/nbo/organizations/{id}/bfo/"
             req = requests.get(url, headers={'User-Agent': 'Mozilla/5.0'})
